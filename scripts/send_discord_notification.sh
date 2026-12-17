@@ -4,7 +4,7 @@ usage()
 {
     printf "Usage: $0 [-t WEBHOOK_TOKEN] [-b]\n
     -t - Provide the webhook token for the discord notification\n
-    -b - Send a notification to the discord channel with the provided message\n
+    -b - Send a backup notification to the discord channel\n
     -s - Send a simple message to the discord channel\n"
     exit 1
 }
