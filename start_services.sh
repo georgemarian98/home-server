@@ -4,14 +4,13 @@ ROOT_DIR=$(dirname "$0")
 
 usage()
 {
-    printf "Usage: $0 -c <NEW_SERVICE_NAME> -r -f <DOCKER_SERVICE_NAME> -d
+    printf "Usage: $0 [-c <NEW_SERVICE_NAME> -r -f <DOCKER_SERVICE_NAME> -d]
     -c - Create a new folder with the README and the docker compose file for the new service
     -r - Remove the service(s)
-    -f - Start/Remove just a specific service(s)
-    -s - Deploy the stack in swarm mode
+    -f - Specify the service(s)
     -l - Show the logs of the service(s)
     -d - Debug mode\n"
-    exit 1
+    exit 0
 }
 
 create_new_service()
@@ -50,7 +49,7 @@ EOF
     exit 0
 }
 
-main()
+start_services()
 {
     local DOCKER_FILES=()
     if [ ! -z "$SERVICES" ];
@@ -71,12 +70,13 @@ main()
 
     echo "Services: "
     [ ! -z "$DEBUG" ] && echo ${DOCKER_FILES[@]}
-    
+
     for file in ${DOCKER_FILES[@]};
     do
         local SERVICE_DIRECTORY=$(dirname $file)
+
+        #  Use .env.compose file for processing the docker compose file
         if [[ -f $SERVICE_DIRECTORY/.env.compose ]]; then
-            # .env.compose file exists, use it for processing the docker compose file
             ADDITIONAL_ENV_FILE="--env-file $SERVICE_DIRECTORY/.env.compose"
         fi
 
@@ -103,81 +103,32 @@ main()
     done
 }
 
-main_swarm()
+main()
 {
-    # Find all docker-compose.yaml files and if a specific service is requested, filter the results
-    export HOSTNAME=$(hostname)
+    COMMAND="RUN"
+    SERVICES=""
+    DEBUG=""
 
-    local DOCKER_FILES=$(find $ROOT_DIR -maxdepth 2 -name "docker-compose-swarm.yaml" -type f)
-    if [ ! -z "$SERVICES" ];
+    while getopts "c:f:rdl" arg;
+    do
+        case $arg in
+            c) create_new_service $OPTARG ;;
+            f) SERVICES="$SERVICES $OPTARG" ;;
+            r) COMMAND="REMOVE" ;;
+            d) DEBUG="true" ;;
+            l) COMMAND="LOGS" ;;
+            *) usage
+        esac
+    done
+
+    DOCKER_COMPOSE_CMD="docker-compose"
+    if ! command -v $DOCKER_COMPOSE_CMD >/dev/null 2>&1
     then
-        DOCKER_FILES=$(echo "$DOCKER_FILES" | grep -E "/($SERVICES)/docker-compose-swarm.yaml$")
+        DOCKER_COMPOSE_CMD="docker compose"
     fi
 
-    echo "Services: "
-
-    for file in $DOCKER_FILES;
-    do
-        local SERVICE_DIRECTORY=$(dirname $file)
-        local SERVICE_NAME=$(basename $SERVICE_DIRECTORY)
-
-        if [[ -f $SERVICE_DIRECTORY/.env.compose ]]; then
-            # .env.compose file exists, use it for processing the docker compose file
-            ADDITIONAL_ENV_FILE="--env-file $SERVICE_DIRECTORY/.env.compose"
-        fi
-
-        case $COMMAND in
-            "RUN") 
-                # Substitute environment variables from both .env and .env.compose and get the final compose file
-                $DOCKER_COMPOSE_CMD -f $file --env-file $ROOT_DIR/.env $ADDITIONAL_ENV_FILE config | tail -n +2> docker-compose-merged.yaml
-                
-                # Start the service
-                $DOCKER_COMPOSE_CMD -f docker-compose-merged.yaml --env-file $ROOT_DIR/.env $ADDITIONAL_ENV_FILE pull
-                docker stack deploy -c docker-compose-merged.yaml $SERVICE_NAME
-                ;;
-
-            "REMOVE") 
-                # Remove the swarm service
-                docker stack rm $SERVICE_NAME
-                ;;
-
-            "LOGS") 
-                # Show the logs of the service
-                docker service logs $SERVICE_NAME
-                ;;
-        esac
-        echo "---------------------------------------------------"
-    done
+    start_services
 }
 
-COMMAND="RUN"
-SERVICES=""
-DEBUG=""
-SWARM=""
 
-while getopts "c:f:rdsl" arg;
-do
-    case $arg in
-        c) create_new_service $OPTARG ;;
-        f) SERVICES="$SERVICES $OPTARG" ;;
-        r) COMMAND="REMOVE" ;;
-        d) DEBUG="true" ;;
-        s) SWARM="true" ;;
-        l) COMMAND="LOGS" ;;
-        *) usage
-    esac
-done
-
-DOCKER_COMPOSE_CMD="docker-compose"
-if ! command -v $DOCKER_COMPOSE_CMD >/dev/null 2>&1
-then
-    DOCKER_COMPOSE_CMD="docker compose"
-fi
-
-# TODO: dry-run for debug mode
-if [ ! -z "$SWARM" ];
-then
-    main_swarm
-    exit 0
-fi
-main
+main "$@"
