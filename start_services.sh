@@ -1,5 +1,7 @@
 #!/bin/bash
 
+ROOT_DIR=$(dirname "$0")
+
 usage()
 {
     printf "Usage: $0 -c <NEW_SERVICE_NAME> -r -f <DOCKER_SERVICE_NAME> -d
@@ -55,7 +57,7 @@ main()
     docker network inspect backend >/dev/null 2>&1 || docker network create backend
     
     # Find all docker-compose.yaml files and if a specific service is requested, filter the results
-    local DOCKER_FILES=$(find -maxdepth 2 -name "docker-compose.yaml" -type f)
+    local DOCKER_FILES=$(find $ROOT_DIR -maxdepth 2 -name "docker-compose.yaml" -type f)
     if [ ! -z "$SERVICES" ];
     then
         DOCKER_FILES=$(echo "$DOCKER_FILES" | grep -E "/($SERVICES)/docker-compose.yaml$")
@@ -72,7 +74,7 @@ main()
             ADDITIONAL_ENV_FILE="--env-file $SERVICE_DIRECTORY/.env.compose"
         fi
 
-        DOCKER_COMMAND="$DOCKER_COMPOSE_CMD -f $file --env-file .env $ADDITIONAL_ENV_FILE"
+        DOCKER_COMMAND="$DOCKER_COMPOSE_CMD -f $file --env-file $ROOT_DIR/.env $ADDITIONAL_ENV_FILE"
 
         case $COMMAND in
             "RUN") 
@@ -102,7 +104,7 @@ main_swarm()
     docker network inspect backend-swarm >/dev/null 2>&1 || docker network create backend-swarm --driver=overlay
     export HOSTNAME=$(hostname)
 
-    local DOCKER_FILES=$(find -maxdepth 2 -name "docker-compose-swarm.yaml" -type f)
+    local DOCKER_FILES=$(find $ROOT_DIR -maxdepth 2 -name "docker-compose-swarm.yaml" -type f)
     if [ ! -z "$SERVICES" ];
     then
         DOCKER_FILES=$(echo "$DOCKER_FILES" | grep -E "/($SERVICES)/docker-compose-swarm.yaml$")
@@ -123,10 +125,10 @@ main_swarm()
         case $COMMAND in
             "RUN") 
                 # Substitute environment variables from both .env and .env.compose and get the final compose file
-                $DOCKER_COMPOSE_CMD -f $file --env-file .env $ADDITIONAL_ENV_FILE config | tail -n +2> docker-compose-merged.yaml
+                $DOCKER_COMPOSE_CMD -f $file --env-file $ROOT_DIR/.env $ADDITIONAL_ENV_FILE config | tail -n +2> docker-compose-merged.yaml
                 
                 # Start the service
-                $DOCKER_COMPOSE_CMD -f docker-compose-merged.yaml --env-file .env $ADDITIONAL_ENV_FILE pull
+                $DOCKER_COMPOSE_CMD -f docker-compose-merged.yaml --env-file $ROOT_DIR/.env $ADDITIONAL_ENV_FILE pull
                 docker stack deploy -c docker-compose-merged.yaml $SERVICE_NAME
                 ;;
 
