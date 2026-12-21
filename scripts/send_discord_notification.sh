@@ -70,23 +70,28 @@ EOF
     )
 }
 
-DISCORD_CURL_ARGS=()
-DISCORD_WEBHOOOK_TOKEN=""
+main()
+{
+    DISCORD_CURL_ARGS=()
+    DISCORD_WEBHOOOK_TOKEN=""
 
-while getopts "t:bs:" arg;
-do
-    case $arg in
-        b) backup_report ;;
-        t) DISCORD_WEBHOOOK_TOKEN=$OPTARG ;;
-        s) DISCORD_CURL_ARGS+=(-F "payload_json={\"content\": \"$OPTARG\"}") ;;
-        *) usage
-    esac
-done
+    while getopts "t:bs:" arg;
+    do
+        case $arg in
+            b) backup_report ;;
+            t) DISCORD_WEBHOOOK_TOKEN=$OPTARG ;;
+            s) DISCORD_CURL_ARGS+=(-F "payload_json={\"content\": \"$OPTARG\"}") ;;
+            *) usage
+        esac
+    done
 
-if [[ -z "${DISCORD_CURL_ARGS[@]}" || -z "$DISCORD_WEBHOOOK_TOKEN" ]];
-then
-    echo "[ERROR] No message or webhook token provided for the discord notification. Exiting..."
-    exit 1
-fi
+    if [[ -z "${DISCORD_CURL_ARGS[@]}" || -z "$DISCORD_WEBHOOOK_TOKEN" ]];
+    then
+        echo "[ERROR] No message or webhook token provided for the discord notification. Exiting..."
+        exit 1
+    fi
 
-curl -X POST "https://discord.com/api/webhooks/$DISCORD_WEBHOOOK_TOKEN" "${DISCORD_CURL_ARGS[@]}"
+    curl -X POST "https://discord.com/api/webhooks/$DISCORD_WEBHOOOK_TOKEN" "${DISCORD_CURL_ARGS[@]}"
+}
+
+main "$@"
