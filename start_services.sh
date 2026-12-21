@@ -52,10 +52,6 @@ EOF
 
 main()
 {
-    # Initialize the homelab networks if they don't exist
-    docker network inspect frontend >/dev/null 2>&1 || docker network create frontend
-    docker network inspect backend >/dev/null 2>&1 || docker network create backend
-    
     # Find all docker-compose.yaml files and if a specific service is requested, filter the results
     local DOCKER_FILES=$(find $ROOT_DIR -maxdepth 2 -name "docker-compose.yaml" -type f)
     if [ ! -z "$SERVICES" ];
@@ -100,8 +96,6 @@ main()
 main_swarm()
 {
     # Find all docker-compose.yaml files and if a specific service is requested, filter the results
-    docker network inspect frontend-swarm >/dev/null 2>&1 || docker network create frontend-swarm --driver=overlay --attachable
-    docker network inspect backend-swarm >/dev/null 2>&1 || docker network create backend-swarm --driver=overlay
     export HOSTNAME=$(hostname)
 
     local DOCKER_FILES=$(find $ROOT_DIR -maxdepth 2 -name "docker-compose-swarm.yaml" -type f)

@@ -34,10 +34,12 @@ Script will help you start/stop/managing the containers. This will work with doc
 In the root directory there is an .env file that has basic variables that are needed for many services.
 Each service has its dedicated folder with the following files:
 - A docker compose file named `docker-compose.yaml` (required)
-- A docker compose file for swarm mode named `docker-compose-swarm.yaml` (optional)
 - An .env file for needed environment variables for the container (optional)
 - An .env.compose file needed to parameterized the docker compose files (optional)
 - A README file for additional information
+
+In order to create the network that will bind everything together use this command:
+`docker network create frontend-swarm --driver=overlay --attachable`
 
 # Media server
 The folder structure for entertainment media. This structure is used by Jellyfin, QBittorrent, prowlarr, radarr, etc.
