@@ -52,17 +52,27 @@ EOF
 
 main()
 {
-    # Find all docker-compose.yaml files and if a specific service is requested, filter the results
-    local DOCKER_FILES=$(find $ROOT_DIR -maxdepth 2 -name "docker-compose.yaml" -type f)
+    local DOCKER_FILES=()
     if [ ! -z "$SERVICES" ];
     then
-        DOCKER_FILES=$(echo "$DOCKER_FILES" | grep -E "/($SERVICES)/docker-compose.yaml$")
+        for SERVICE in $SERVICES;
+        do
+            if [ ! -f $ROOT_DIR/$SERVICE/docker-compose.yaml ]; then
+                echo "The service '$SERVICE' does not exist"
+                exit 1
+            fi
+
+            DOCKER_FILES+=("$ROOT_DIR/$SERVICE/docker-compose.yaml")
+        done
+    else
+        # Find all docker-compose.yaml files when no specific service is requested
+        DOCKER_FILES=$(find $ROOT_DIR -maxdepth 2 -name "docker-compose.yaml" -type f)
     fi
 
     echo "Services: "
-    [ ! -z "$DEBUG" ] && echo $DOCKER_FILES
-
-    for file in $DOCKER_FILES;
+    [ ! -z "$DEBUG" ] && echo ${DOCKER_FILES[@]}
+    
+    for file in ${DOCKER_FILES[@]};
     do
         local SERVICE_DIRECTORY=$(dirname $file)
         if [[ -f $SERVICE_DIRECTORY/.env.compose ]]; then
@@ -149,7 +159,7 @@ while getopts "c:f:rdsl" arg;
 do
     case $arg in
         c) create_new_service $OPTARG ;;
-        f) SERVICES="$SERVICES|$OPTARG" ;;
+        f) SERVICES="$SERVICES $OPTARG" ;;
         r) COMMAND="REMOVE" ;;
         d) DEBUG="true" ;;
         s) SWARM="true" ;;
