@@ -82,7 +82,7 @@ services:
       - backend
 
   gotenberg:
-    image: docker.io/gotenberg/gotenberg:8.34
+    image: docker.io/gotenberg/gotenberg:8.38
     container_name: paperless-gotenberg
     restart: unless-stopped
     # The gotenberg chromium route is used to convert .eml files. We do not
@@ -95,7 +95,7 @@ services:
       - backend
 
   tika:
-    image: docker.io/apache/tika:latest
+    image: docker.io/apache/tika:3.3.1.0
     container_name: paperless-tika
     restart: unless-stopped
     networks:

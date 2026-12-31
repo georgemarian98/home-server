@@ -2,6 +2,8 @@
 
 [Documentation](https://docs.paperless-ngx.com/)
 
+[Docker compose file](https://github.com/paperless-ngx/paperless-ngx/blob/main/docker/compose/docker-compose.postgres-tika.yml)
+
 Document management system.
 In order to start the docker container an .env file and an .env,compose file is needed.
 For the .env file you can start with example.env file, The majority of desired variables are there.
